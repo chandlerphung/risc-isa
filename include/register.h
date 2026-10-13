@@ -1,5 +1,6 @@
 #ifndef REGISTER_H
 #define REGISTER_H
+#include <ostream>
 
 class Register {
     private:
@@ -20,6 +21,8 @@ class Register {
 
     // getter for register index
     int get_register_index();
+
+    friend std::ostream& operator<<(std::ostream& os, const Register& obj);
 };
 
 #endif

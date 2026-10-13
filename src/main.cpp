@@ -19,5 +19,9 @@ int main(int argc, char* argv[]) {
     //executes each instruction line
     execute_instructions(registers, instruction_set);
 
+    for (Register reg : registers) {
+        std::cout << reg << '\n';
+    }
+
     return 0;
 }
