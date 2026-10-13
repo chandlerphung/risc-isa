@@ -5,6 +5,6 @@
 #include <string>
 #include "./register.h"
 
-void execute_instructions(std::vector<Register> registers, std::vector<std::vector<std::string>> instruction_set);
+void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>> instruction_set);
 
 #endif
