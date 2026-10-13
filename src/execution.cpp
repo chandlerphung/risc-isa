@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "../include/register.h"
+#include "../include/utils.h"
 
 void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>> instruction_set) {
 
@@ -16,15 +17,8 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
 
             std::string rd = instruction_set[i][1];
             std::string imm = instruction_set[i][2];
-            
-            // finds index where R is
-            std::size_t found = rd.find_first_of('R');
 
-            // if index != npos (nonexistent position)
-            if (found != std::string::npos) {
-                // erase 1 character starting at index found
-                rd.erase(found,1);
-            }
+            remove_character(rd, 'R');
 
             int dst_reg = std::stoi(rd);
             int imm_value = std::stoi(imm);
@@ -39,29 +33,9 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             std::string rs1 = instruction_set[i][2];
             std::string rs2 = instruction_set[i][3];
 
-            std::size_t found_1 = rd.find_first_of('R');
-
-            // if index != npos (nonexistent position)
-            if (found_1 != std::string::npos) {
-                // erase 1 character starting at index found
-                rd.erase(found_1,1);
-            }
-
-            std::size_t found_2 = rs1.find_first_of('R');
-
-            // if index != npos (nonexistent position)
-            if (found_2 != std::string::npos) {
-                // erase 1 character starting at index found
-                rs1.erase(found_2,1);
-            }
-
-            std::size_t found_3 = rs2.find_first_of('R');
-
-            // if index != npos (nonexistent position)
-            if (found_3 != std::string::npos) {
-                // erase 1 character starting at index found
-                rs2.erase(found_3,1);
-            }
+            remove_character(rd, 'R');
+            remove_character(rs1, 'R');
+            remove_character(rs2, 'R');
 
             int dst_reg = std::stoi(rd);
             int src_reg_1 = std::stoi(rs1);
