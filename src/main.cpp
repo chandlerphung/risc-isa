@@ -3,12 +3,21 @@
 #include <string>
 #include "../include/register.h"
 #include "../include/parser.h"
+#include "../include/execution.h"
 
 int main(int argc, char* argv[]) {
 
-    std::vector<std::vector<std::string>> instruction_set_vector;
+    std::vector<Register> registers;
+    for (int i = 0; i < 8; i++) {
+        registers.push_back(Register());
+    }
 
-    instruction_set_vector = parse_instruction(argv[1]);
+    // stores each instruction line in a vector
+    std::vector<std::vector<std::string>> instruction_set;
+    instruction_set = parse_instruction(argv[1]);
+
+    //executes each instruction line
+    execute_instructions(registers, instruction_set);
 
     return 0;
 }
