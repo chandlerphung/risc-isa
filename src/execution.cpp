@@ -4,8 +4,9 @@
 #include <vector>
 #include "../include/register.h"
 #include "../include/utils.h"
+#include "../include/memory.h"
 
-void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>> instruction_set) {
+void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>> instruction_set, Memory& memory) {
 
     // instruction set format
     // ["LOAD_I", "R0", 30]

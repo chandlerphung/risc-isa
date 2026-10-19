@@ -4,6 +4,7 @@
 #include "../include/register.h"
 #include "../include/parser.h"
 #include "../include/execution.h"
+#include "../include/memory.h"
 
 int main(int argc, char* argv[]) {
 
@@ -16,8 +17,10 @@ int main(int argc, char* argv[]) {
     std::vector<std::vector<std::string>> instruction_set;
     instruction_set = parse_instruction(argv[1]);
 
+    Memory memory;
+
     //executes each instruction line
-    execute_instructions(registers, instruction_set);
+    execute_instructions(registers, instruction_set, memory);
 
     for (Register reg : registers) {
         std::cout << reg << '\n';
