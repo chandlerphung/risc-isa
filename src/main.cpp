@@ -17,6 +17,12 @@ int main(int argc, char* argv[]) {
     std::vector<std::vector<std::string>> instruction_set;
     instruction_set = parse_instruction(argv[1]);
 
+    for (std::vector<std::string> vec : instruction_set) {
+        for (std::string s : vec) {
+            std::cout << s << '\n';
+        }
+    }
+
     Memory memory;
 
     //executes each instruction line
