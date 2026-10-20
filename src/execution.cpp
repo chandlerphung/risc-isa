@@ -65,6 +65,23 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             memory.store_word(src_reg_value, imm_value, base_register_value);
         }
 
+        // load has rd, imm(rb)
+        else if (instruction_set[i][0] == "LOAD") {
+            
+            std::string rd = instruction_set[i][1];
+
+            remove_character(rd, 'R');
+
+            int dst_reg = std::stoi(rd);
+            int imm_value = std::stoi(instruction_set[i][2]);
+            int base_register = get_number_after_character(instruction_set[i][2], 'R');
+
+            int base_register_value = registers[base_register].get_register_value();
+
+            int loaded_value = memory.load_word(imm_value, base_register_value);
+            registers[dst_reg].set_register_value(loaded_value);
+        }
+
         // stops execution
         else if (instruction_set[i][0] == "HALT") {
             break;
