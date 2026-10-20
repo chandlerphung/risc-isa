@@ -6,8 +6,9 @@
 #include "../include/register.h"
 #include "../include/utils.h"
 #include "../include/memory.h"
+#include "../include/assembler.h"
 
-void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>> instruction_set, Memory& memory) {
+void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>>& instruction_set, Memory& memory, std::map<std::string, int>& symbol_map) {
 
     // instruction set format
     // ["LOAD_I", "R0", 30]
@@ -171,7 +172,10 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
             if (src_reg_value_1 == src_reg_value_2) {
-
+                auto it = symbol_map.find(label);
+                if (it != symbol_map.end()) {
+                    i = it->second;
+                }
             }
         }
 
@@ -191,7 +195,10 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
             if (src_reg_value_1 < src_reg_value_2) {
-
+                auto it = symbol_map.find(label);
+                if (it != symbol_map.end()) {
+                    i = it->second;
+                }
             }
         }
 
@@ -211,7 +218,10 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
             if (src_reg_value_1 != src_reg_value_2) {
-
+                auto it = symbol_map.find(label);
+                if (it != symbol_map.end()) {
+                    i = it->second;
+                }
             }
         }
 
@@ -231,7 +241,10 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
             if (src_reg_value_1 >= src_reg_value_2) {
-                
+                auto it = symbol_map.find(label);
+                if (it != symbol_map.end()) {
+                    i = it->second;
+                }
             }
         }
 
