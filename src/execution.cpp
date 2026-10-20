@@ -2,11 +2,14 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <map>
 #include "../include/register.h"
 #include "../include/utils.h"
 #include "../include/memory.h"
 
 void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>> instruction_set, Memory& memory) {
+
+    std::map<std::string, int> label_mapping;
 
     // instruction set format
     // ["LOAD_I", "R0", 30]
@@ -154,11 +157,13 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             registers[dst_reg].set_register_value(loaded_value);
         }
 
+        else if (instruction_set[i][0].find(':') != instruction_set[i][0].npos) {
+            label_mapping.insert_or_assign(instruction_set[i][0], i);
+        }
+
         // stops execution
         else if (instruction_set[i][0] == "HALT") {
             break;
         }
-
     }
-
 }
