@@ -8,16 +8,16 @@ SOURCES = $(SRC_DIR)/main.cpp $(SRC_DIR)/register.cpp $(SRC_DIR)/parser.cpp $(SR
 
 INPUT = input.asm
 
-# For HW_1:
-TARGET_1 = hw1_toy_machine
-CHECK_1 = hw1_check.sh
+# For HW_2:
+TARGET_2 = hw2_toy_machine
+CHECK_2 = hw2_check.sh
 
-program_1:
-	$(CXX) $(CFLAGS) $(TARGET_DIR)/$(TARGET_1) $(SOURCES)
+program_2:
+	$(CXX) $(CFLAGS) $(TARGET_DIR)/$(TARGET_2) $(SOURCES)
 
-run_1:
-	cd $(TARGET_DIR) && ./$(TARGET_1) $(INPUT)
+run_2:
+	cd $(TARGET_DIR) && ./$(TARGET_2) $(INPUT)
 
-check_1:
-	cd $(TARGET_DIR) && ./$(CHECK_1) ./$(TARGET_1)
+check_2:
+	cd $(TARGET_DIR) && ./$(CHECK_2) ./$(TARGET_2)
 
