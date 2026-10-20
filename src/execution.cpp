@@ -181,6 +181,26 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             }
         }
 
+        // blt has rs1, rs2, L
+        else if (instruction_set[i][0] == "BLT") {
+            std::string rs1 = instruction_set[i][1];
+            std::string rs2 = instruction_set[i][2];
+            std::string label = instruction_set[i][3];
+
+            remove_character(rs1, 'R');
+            remove_character(rs2, 'R');
+
+            int src_reg_1 = std::stoi(rs1);
+            int src_reg_2 = std::stoi(rs2);
+
+            int src_reg_value_1 = registers[src_reg_1].get_register_value();
+            int src_reg_value_2 = registers[src_reg_2].get_register_value();
+
+            if (src_reg_value_1 < src_reg_value_2) {
+                i = label_mapping["label"] + 1;
+            }
+        }
+
         // stops execution
         else if (instruction_set[i][0] == "HALT") {
             break;
