@@ -9,8 +9,6 @@
 
 void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>> instruction_set, Memory& memory) {
 
-    std::map<std::string, int> label_mapping;
-
     // instruction set format
     // ["LOAD_I", "R0", 30]
 
@@ -157,10 +155,6 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             registers[dst_reg].set_register_value(loaded_value);
         }
 
-        else if (instruction_set[i][0].find(':') != instruction_set[i][0].npos) {
-            label_mapping.insert_or_assign(instruction_set[i][0], i);
-        }
-
         // beq has rs1, rs2, L
         else if (instruction_set[i][0] == "BEQ") {
             std::string rs1 = instruction_set[i][1];
@@ -177,7 +171,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
             if (src_reg_value_1 == src_reg_value_2) {
-                i = label_mapping["label"] + 1;
+
             }
         }
 
@@ -197,7 +191,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
             if (src_reg_value_1 < src_reg_value_2) {
-                i = label_mapping["label"] + 1;
+
             }
         }
 
@@ -217,7 +211,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
             if (src_reg_value_1 != src_reg_value_2) {
-                i = label_mapping["label"] + 1;
+
             }
         }
 
@@ -237,7 +231,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
             if (src_reg_value_1 >= src_reg_value_2) {
-                i = label_mapping["label"] + 1;
+                
             }
         }
 
