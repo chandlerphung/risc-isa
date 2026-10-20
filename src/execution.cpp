@@ -48,6 +48,23 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             registers[dst_reg].set_register_value(src_reg_1_value + src_reg_2_value);
         }
 
+        // store has rs, imm(rb)
+        else if (instruction_set[i][0] == "STORE") {
+            
+            std::string rs = instruction_set[i][1];
+
+            remove_character(rs, 'R');
+
+            int src_reg = std::stoi(rs);
+            int imm_value = std::stoi(instruction_set[i][2]);
+            int base_register = get_number_after_character(instruction_set[i][2], 'R');
+
+            int src_reg_value = registers[src_reg].get_register_value();
+            int base_register_value = registers[base_register].get_register_value();
+
+            memory.store_word(src_reg_value, imm_value, base_register_value);
+        }
+
         // stops execution
         else if (instruction_set[i][0] == "HALT") {
             break;

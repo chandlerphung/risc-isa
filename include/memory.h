@@ -6,9 +6,11 @@
 
 class Memory {
 
-    public:
+    private:
         inline static std::vector<uint8_t> memory_vector = std::vector<uint8_t>(1024, 0);
 
+    public:
+        void store_word(int src_reg_value, int imm_value, int base_register_value);
 };
 
 #endif

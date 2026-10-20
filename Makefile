@@ -4,7 +4,7 @@ CFLAGS = -Wall -g -std=c++20 -o
 TARGET_DIR = ./build
 
 SRC_DIR = ./src
-SOURCES = $(SRC_DIR)/main.cpp $(SRC_DIR)/register.cpp $(SRC_DIR)/parser.cpp $(SRC_DIR)/execution.cpp $(SRC_DIR)/utils.cpp
+SOURCES = $(SRC_DIR)/main.cpp $(SRC_DIR)/register.cpp $(SRC_DIR)/parser.cpp $(SRC_DIR)/execution.cpp $(SRC_DIR)/utils.cpp $(SRC_DIR)/memory.cpp
 
 INPUT = input.asm
 
