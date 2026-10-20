@@ -48,6 +48,27 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             registers[dst_reg].set_register_value(src_reg_1_value + src_reg_2_value);
         }
 
+        // sub has rd, rs1, rs2
+        else if (instruction_set[i][0] == "SUB") {
+
+            std::string rd = instruction_set[i][1];
+            std::string rs1 = instruction_set[i][2];
+            std::string rs2 = instruction_set[i][3];
+
+            remove_character(rd, 'R');
+            remove_character(rs1, 'R');
+            remove_character(rs2, 'R');
+
+            int dst_reg = std::stoi(rd);
+            int src_reg_1 = std::stoi(rs1);
+            int src_reg_2 = std::stoi(rs2);
+
+            int src_reg_1_value = registers[src_reg_1].get_register_value();
+            int src_reg_2_value = registers[src_reg_2].get_register_value();
+
+            registers[dst_reg].set_register_value(src_reg_1_value - src_reg_2_value);
+        }
+
         // store has rs, imm(rb)
         else if (instruction_set[i][0] == "STORE") {
             
