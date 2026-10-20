@@ -120,6 +120,40 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             registers[dst_reg].set_register_value(loaded_value);
         }
 
+        // store_b has rs, imm(rb)
+        else if (instruction_set[i][0] == "STORE_B") {
+            
+            std::string rs = instruction_set[i][1];
+
+            remove_character(rs, 'R');
+
+            int src_reg = std::stoi(rs);
+            int imm_value = std::stoi(instruction_set[i][2]);
+            int base_register = get_number_after_character(instruction_set[i][2], 'R');
+
+            int src_reg_value = registers[src_reg].get_register_value();
+            int base_register_value = registers[base_register].get_register_value();
+
+            memory.store_byte(src_reg_value, imm_value, base_register_value);
+        }
+
+        // load_b has rd, imm(rb)
+        else if (instruction_set[i][0] == "LOAD_B") {
+            
+            std::string rd = instruction_set[i][1];
+
+            remove_character(rd, 'R');
+
+            int dst_reg = std::stoi(rd);
+            int imm_value = std::stoi(instruction_set[i][2]);
+            int base_register = get_number_after_character(instruction_set[i][2], 'R');
+
+            int base_register_value = registers[base_register].get_register_value();
+
+            int loaded_value = memory.load_byte(imm_value, base_register_value);
+            registers[dst_reg].set_register_value(loaded_value);
+        }
+
         // stops execution
         else if (instruction_set[i][0] == "HALT") {
             break;

@@ -15,7 +15,7 @@ void Memory::store_word(int src_reg_value, int imm_value, int base_register_valu
 }
 
 int Memory::load_word(int imm_value, int base_register_value) {
-    
+
     uint8_t byte_0 = memory_vector.at(imm_value+base_register_value);
     uint8_t byte_1 = memory_vector.at(imm_value+base_register_value+1);
     uint8_t byte_2 = memory_vector.at(imm_value+base_register_value+2);
@@ -23,4 +23,14 @@ int Memory::load_word(int imm_value, int base_register_value) {
     
     int word = (byte_3 << 24) | (byte_2 << 16) | (byte_1 << 8) | byte_0;
     return word;
+}
+
+void Memory::store_byte(int src_reg_value, int imm_value, int base_register_value) {
+    uint8_t byte = src_reg_value;
+    memory_vector.at(imm_value+base_register_value) = byte;
+}
+
+int Memory::load_byte(int imm_value, int base_register_value) {
+    int byte = memory_vector.at(imm_value+base_register_value);
+    return byte;
 }

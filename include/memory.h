@@ -12,6 +12,8 @@ class Memory {
     public:
         void store_word(int src_reg_value, int imm_value, int base_register_value);
         int load_word(int imm_value, int base_register_value);
+        void store_byte(int src_reg_value, int imm_value, int base_register_value);
+        int load_byte(int imm_value, int base_register_value);
 };
 
 #endif
