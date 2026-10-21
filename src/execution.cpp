@@ -253,4 +253,8 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             break;
         }
     }
+
+    for (Register reg : registers) {
+        std::cout << reg << '\n';
+    }
 }
