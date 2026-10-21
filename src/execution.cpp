@@ -165,6 +165,16 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             registers[dst_reg].set_register_value(loaded_value);
         }
 
+        // jump has L
+        else if (instruction_set[i][0] == "JUMP") {
+            std::string label = instruction_set[i][1];
+
+            auto it = symbol_map.find(label);
+                if (it != symbol_map.end()) {
+                    i = it->second;
+                }
+        }
+
         // beq has rs1, rs2, L
         else if (instruction_set[i][0] == "BEQ") {
             std::string rs1 = instruction_set[i][1];
