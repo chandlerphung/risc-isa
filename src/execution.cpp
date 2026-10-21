@@ -10,6 +10,15 @@
 
 void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>>& instruction_set, Memory& memory, std::map<std::string, int>& symbol_map) {
 
+    int branch_count = 0;
+    int taken_count = 0;
+    int miss_nt = 0;
+    int miss_btfn = 0;
+    int miss_1_bit = 0;
+    int miss_2_bit = 0;
+    std::vector<bool> bht_1_bit(16, false); 
+    std::vector<int> bht_2_bit(16, 1); 
+
     // instruction set format
     // ["LOAD_I", "R0", 30]
 
@@ -171,10 +180,61 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_1 = registers[src_reg_1].get_register_value();
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
+            branch_count += 1;
+
+            auto it = symbol_map.find(label);
+            if (it != symbol_map.end()) {
+                if ((static_cast<int>(i) >= it->second) && !(src_reg_value_1 == src_reg_value_2)) {
+                    miss_btfn += 1;
+                }
+            }
+
             if (src_reg_value_1 == src_reg_value_2) {
+                taken_count += 1;
+                miss_nt += 1;
+
+                int bht_index = static_cast<int>(i) % 16;
+                bool pred_taken = bht_1_bit[bht_index];
+
+                if (pred_taken == false) {
+                    miss_1_bit += 1;
+                    bht_1_bit[bht_index] = true;
+                }
+
+                int bht_2_value = bht_2_bit[bht_index];
+
+                if (bht_2_value < 2) {
+                    miss_2_bit += 1;
+                }
+
+                if (bht_2_value < 3) {
+                    bht_2_bit[bht_index] += 1;
+                }
+
                 auto it = symbol_map.find(label);
                 if (it != symbol_map.end()) {
+                    if (static_cast<int>(i) <= it->second) {
+                        miss_btfn += 1;
+                    }
                     i = it->second;
+                }
+            } else {
+                int bht_index = static_cast<int>(i) % 16;
+                bool pred_taken = bht_1_bit[bht_index];
+
+                if (pred_taken == true) {
+                    miss_1_bit += 1;
+                    bht_1_bit[bht_index] = false;
+                }
+
+                int bht_2_value = bht_2_bit[bht_index];
+
+                if (bht_2_value >= 2) {
+                    miss_2_bit += 1;
+                }
+
+                if (bht_2_bit[bht_index] > 0) {
+                    bht_2_bit[bht_index] -= 1;
                 }
             }
         }
@@ -194,10 +254,61 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_1 = registers[src_reg_1].get_register_value();
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
+            branch_count += 1;
+
+            auto it = symbol_map.find(label);
+            if (it != symbol_map.end()) {
+                if ((static_cast<int>(i) >= it->second) && !(src_reg_value_1 < src_reg_value_2)) {
+                    miss_btfn += 1;
+                }
+            }
+
             if (src_reg_value_1 < src_reg_value_2) {
+                taken_count += 1;
+                miss_nt += 1;
+
+                int bht_index = static_cast<int>(i) % 16;
+                bool pred_taken = bht_1_bit[bht_index];
+
+                if (pred_taken == false) {
+                    miss_1_bit += 1;
+                    bht_1_bit[bht_index] = true;
+                }
+
+                int bht_2_value = bht_2_bit[bht_index];
+
+                if (bht_2_value < 2) {
+                    miss_2_bit += 1;
+                }
+
+                if (bht_2_value < 3) {
+                    bht_2_bit[bht_index] += 1;
+                }
+
                 auto it = symbol_map.find(label);
                 if (it != symbol_map.end()) {
+                    if (static_cast<int>(i) <= it->second) {
+                        miss_btfn += 1;
+                    }
                     i = it->second;
+                }
+            } else {
+                int bht_index = static_cast<int>(i) % 16;
+                bool pred_taken = bht_1_bit[bht_index];
+
+                if (pred_taken == true) {
+                    miss_1_bit += 1;
+                    bht_1_bit[bht_index] = false;
+                }
+
+                int bht_2_value = bht_2_bit[bht_index];
+
+                if (bht_2_value >= 2) {
+                    miss_2_bit += 1;
+                }
+
+                if (bht_2_bit[bht_index] > 0) {
+                    bht_2_bit[bht_index] -= 1;
                 }
             }
         }
@@ -217,10 +328,61 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_1 = registers[src_reg_1].get_register_value();
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
+            branch_count += 1;
+
+            auto it = symbol_map.find(label);
+            if (it != symbol_map.end()) {
+                if ((static_cast<int>(i) >= it->second) && !(src_reg_value_1 != src_reg_value_2)) {
+                    miss_btfn += 1;
+                }
+            }
+
             if (src_reg_value_1 != src_reg_value_2) {
+                taken_count += 1;
+                miss_nt += 1;
+
+                int bht_index = static_cast<int>(i) % 16;
+                bool pred_taken = bht_1_bit[bht_index];
+
+                if (pred_taken == false) {
+                    miss_1_bit += 1;
+                    bht_1_bit[bht_index] = true;
+                }
+
+                int bht_2_value = bht_2_bit[bht_index];
+
+                if (bht_2_value < 2) {
+                    miss_2_bit += 1;
+                }
+
+                if (bht_2_value < 3) {
+                    bht_2_bit[bht_index] += 1;
+                }
+
                 auto it = symbol_map.find(label);
                 if (it != symbol_map.end()) {
+                    if (static_cast<int>(i) <= it->second) {
+                        miss_btfn += 1;
+                    }
                     i = it->second;
+                }
+            } else {
+                int bht_index = static_cast<int>(i) % 16;
+                bool pred_taken = bht_1_bit[bht_index];
+
+                if (pred_taken == true) {
+                    miss_1_bit += 1;
+                    bht_1_bit[bht_index] = false;
+                }
+
+                int bht_2_value = bht_2_bit[bht_index];
+
+                if (bht_2_value >= 2) {
+                    miss_2_bit += 1;
+                }
+
+                if (bht_2_bit[bht_index] > 0) {
+                    bht_2_bit[bht_index] -= 1;
                 }
             }
         }
@@ -240,10 +402,61 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
             int src_reg_value_1 = registers[src_reg_1].get_register_value();
             int src_reg_value_2 = registers[src_reg_2].get_register_value();
 
+            branch_count += 1;
+
+            auto it = symbol_map.find(label);
+            if (it != symbol_map.end()) {
+                if ((static_cast<int>(i) >= it->second) && !(src_reg_value_1 >= src_reg_value_2)) {
+                    miss_btfn += 1;
+                }
+            }
+
             if (src_reg_value_1 >= src_reg_value_2) {
+                taken_count += 1;
+                miss_nt += 1;
+
+                int bht_index = static_cast<int>(i) % 16;
+                bool pred_taken = bht_1_bit[bht_index];
+
+                if (pred_taken == false) {
+                    miss_1_bit += 1;
+                    bht_1_bit[bht_index] = true;
+                }
+
+                int bht_2_value = bht_2_bit[bht_index];
+
+                if (bht_2_value < 2) {
+                    miss_2_bit += 1;
+                }
+
+                if (bht_2_value < 3) {
+                    bht_2_bit[bht_index] += 1;
+                }
+                
                 auto it = symbol_map.find(label);
                 if (it != symbol_map.end()) {
+                    if (static_cast<int>(i) <= it->second) {
+                        miss_btfn += 1;
+                    }
                     i = it->second;
+                }
+            } else {
+                int bht_index = static_cast<int>(i) % 16;
+                bool pred_taken = bht_1_bit[bht_index];
+
+                if (pred_taken == true) {
+                    miss_1_bit += 1;
+                    bht_1_bit[bht_index] = false;
+                }
+
+                int bht_2_value = bht_2_bit[bht_index];
+
+                if (bht_2_value >= 2) {
+                    miss_2_bit += 1;
+                }
+
+                if (bht_2_bit[bht_index] > 0) {
+                    bht_2_bit[bht_index] -= 1;
                 }
             }
         }
@@ -257,4 +470,11 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
     for (Register reg : registers) {
         std::cout << reg << '\n';
     }
+
+    std::cout << "BRANCHES=" << branch_count << '\n';
+    std::cout << "TAKEN=" << taken_count << '\n';
+    std::cout << "MISS_NT=" << miss_nt << '\n';
+    std::cout << "MISS_BTFN=" << miss_btfn << '\n';
+    std::cout << "MISS_1BIT=" << miss_1_bit << '\n';
+    std::cout << "MISS_2BIT=" << miss_2_bit << '\n';
 }
