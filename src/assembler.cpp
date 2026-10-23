@@ -3,6 +3,7 @@
 #include <vector>
 #include <cstddef>
 
+// used to create symbol table which stores a label as a key and the index of that label to start
 std::map<std::string, int> create_symbol_table(std::vector<std::vector<std::string>>& instruction_set) {
 
     std::map<std::string, int> symbol_table;

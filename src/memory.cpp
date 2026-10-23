@@ -3,6 +3,7 @@
 
 #include "../include/memory.h"
 
+// stores a word in little endian into memory
 void Memory::store_word(int src_reg_value, int imm_value, int base_register_value) {
 
     int count = 0;
@@ -14,6 +15,7 @@ void Memory::store_word(int src_reg_value, int imm_value, int base_register_valu
     }
 }
 
+// loads a word read in little endian from memory
 int Memory::load_word(int imm_value, int base_register_value) {
 
     uint8_t byte_0 = memory_vector.at(imm_value+base_register_value);
@@ -25,11 +27,13 @@ int Memory::load_word(int imm_value, int base_register_value) {
     return word;
 }
 
+// stores a single byte in memory
 void Memory::store_byte(int src_reg_value, int imm_value, int base_register_value) {
     uint8_t byte = src_reg_value;
     memory_vector.at(imm_value+base_register_value) = byte;
 }
 
+// loads a single byte from memory
 int Memory::load_byte(int imm_value, int base_register_value) {
     int byte = memory_vector.at(imm_value+base_register_value);
     return byte;
