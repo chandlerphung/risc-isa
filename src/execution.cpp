@@ -238,7 +238,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
                 // the branch is backwards
                 auto it = symbol_map.find(label);
                 if (it != symbol_map.end()) {
-                    if (static_cast<int>(i) <= it->second) {
+                    if (static_cast<int>(i) < it->second) {
                         miss_btfn += 1;
                     }
                     // sets i to label index
@@ -319,7 +319,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
 
                 auto it = symbol_map.find(label);
                 if (it != symbol_map.end()) {
-                    if (static_cast<int>(i) <= it->second) {
+                    if (static_cast<int>(i) < it->second) {
                         miss_btfn += 1;
                     }
                     i = it->second;
@@ -393,7 +393,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
 
                 auto it = symbol_map.find(label);
                 if (it != symbol_map.end()) {
-                    if (static_cast<int>(i) <= it->second) {
+                    if (static_cast<int>(i) < it->second) {
                         miss_btfn += 1;
                     }
                     i = it->second;
@@ -467,7 +467,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<std::vec
                 
                 auto it = symbol_map.find(label);
                 if (it != symbol_map.end()) {
-                    if (static_cast<int>(i) <= it->second) {
+                    if (static_cast<int>(i) < it->second) {
                         miss_btfn += 1;
                     }
                     i = it->second;
