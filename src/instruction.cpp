@@ -54,6 +54,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 instruction.rd = dst_reg;
                 instruction.imm = imm_value;
+                instruction.is_valid = true;
                 instructions.push_back(instruction);
                 break;
             }
@@ -74,6 +75,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
                 instruction.rd = dst_reg;
                 instruction.rs1 = src_reg_1;
                 instruction.rs2 = src_reg_2;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break;
@@ -95,6 +97,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
                 instruction.rd = dst_reg;
                 instruction.rs1 = src_reg_1;
                 instruction.rs2 = src_reg_2;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break;                
@@ -112,6 +115,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 instruction.rd = dst_reg;
                 instruction.rs1 = src_reg;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
@@ -129,6 +133,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
                 instruction.rs1 = src_reg;
                 instruction.imm = imm_value;
                 instruction.rs2 = base_register;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
@@ -146,6 +151,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
                 instruction.rd = dst_reg;
                 instruction.imm = imm_value;
                 instruction.rs1 = base_register;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
@@ -163,6 +169,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
                 instruction.rs1 = src_reg;
                 instruction.imm = imm_value;
                 instruction.rs2 = base_register;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
@@ -180,6 +187,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
                 instruction.rd = dst_reg;
                 instruction.imm = imm_value;
                 instruction.rs1 = base_register;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
@@ -190,9 +198,10 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 auto it = symbol_map.find(label);
                     if (it != symbol_map.end()) {
-                        instruction.pc = it->second;
+                        instruction.target = it->second;
                     }
 
+                instruction.is_valid = true;
                 instructions.push_back(instruction);
                 break; 
             }
@@ -204,7 +213,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 auto it = symbol_map.find(label);
                     if (it != symbol_map.end()) {
-                        instruction.pc = it->second;
+                        instruction.target = it->second;
                     }
 
                 remove_character(rs1, 'R');
@@ -215,6 +224,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 instruction.rs1 = src_reg_1;
                 instruction.rs2 = src_reg_2;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
@@ -227,7 +237,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 auto it = symbol_map.find(label);
                     if (it != symbol_map.end()) {
-                        instruction.pc = it->second;
+                        instruction.target = it->second;
                     }
 
                 remove_character(rs1, 'R');
@@ -238,6 +248,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 instruction.rs1 = src_reg_1;
                 instruction.rs2 = src_reg_2;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
@@ -250,7 +261,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 auto it = symbol_map.find(label);
                     if (it != symbol_map.end()) {
-                        instruction.pc = it->second;
+                        instruction.target = it->second;
                     }
 
                 remove_character(rs1, 'R');
@@ -261,6 +272,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 instruction.rs1 = src_reg_1;
                 instruction.rs2 = src_reg_2;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
@@ -273,7 +285,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 auto it = symbol_map.find(label);
                     if (it != symbol_map.end()) {
-                        instruction.pc = it->second;
+                        instruction.target = it->second;
                     }
 
                 remove_character(rs1, 'R');
@@ -284,12 +296,14 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
 
                 instruction.rs1 = src_reg_1;
                 instruction.rs2 = src_reg_2;
+                instruction.is_valid = true;
 
                 instructions.push_back(instruction);
                 break; 
             }
 
             case OpCode::HALT: {
+                instruction.is_valid = true;
                 instructions.push_back(instruction);
                 break;
             }
