@@ -8,6 +8,7 @@
 #include "../include/memory.h"
 #include "../include/assembler.h"
 #include "../include/instruction.h"
+#include "../include/pipeline.h"
 
 int main(int argc, char* argv[]) {
 
@@ -30,8 +31,11 @@ int main(int argc, char* argv[]) {
 
     std::vector<Instruction> instructions = instuction_lines_to_instructions(instruction_lines, symbol_map);
 
+    Pipeline pipeline;
+    Pipeline::pipeline_execution(pipeline, instructions, registers, memory);
+
     //executes each instruction line
-    execute_instructions(registers, instructions, memory);
+    // execute_instructions(registers, instructions, memory);
 
     return 0;
 }
