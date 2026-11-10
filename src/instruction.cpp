@@ -41,6 +41,7 @@ std::vector<Instruction> instuction_lines_to_instructions(std::vector<std::vecto
         Instruction instruction;
 
         instruction.op_code = string_to_opcode(instruction_lines[pc][0]);
+        instruction.pc = pc;
 
         switch (instruction.op_code) {
 
