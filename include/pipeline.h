@@ -9,15 +9,22 @@
 class Pipeline {
 
     public:
-    
         struct Cycle {
             Instruction instruction;
-            int result;
+            int result = 0;
         };
 
-        Cycle IF, ID, EX, MEM, WB;
-        static void pipeline_execution(Pipeline& pipeline, const std::vector<Instruction>& instructions, std::vector<Register>& registers, Memory& memory);
+        Cycle IF;
+        Cycle ID;
+        Cycle EX;
+        Cycle MEM;
+        Cycle WB;
+
         Pipeline();
+        static void pipeline_execution(Pipeline& pipeline, const std::vector<Instruction>& instructions, std::vector<Register>& registers, Memory& memory);
+        void ex_stage(std::vector<Register>& registers, Memory& memory);
+        void mem_stage(std::vector<Register>& registers, Memory& memory);
+        void wb_stage(std::vector<Register>& registers, Memory& memory);
 
     private:
 };
