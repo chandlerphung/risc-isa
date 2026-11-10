@@ -6,7 +6,8 @@
 #include "./register.h"
 #include "./memory.h"
 #include "./assembler.h"
+#include "./instruction.h"
 
-void execute_instructions(std::vector<Register> &registers, std::vector<std::vector<std::string>>& instruction_set, Memory& memory, std::map<std::string, int>& symbol_map);
+void execute_instructions(std::vector<Register> &registers, std::vector<Instruction>& instructions, Memory& memory);
 
 #endif

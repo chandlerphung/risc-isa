@@ -7,6 +7,7 @@
 #include "../include/execution.h"
 #include "../include/memory.h"
 #include "../include/assembler.h"
+#include "../include/instruction.h"
 
 int main(int argc, char* argv[]) {
 
@@ -16,19 +17,21 @@ int main(int argc, char* argv[]) {
     }
 
     // stores each instruction line in a vector
-    std::vector<std::vector<std::string>> instruction_set;
-    instruction_set = parse_instruction(argv[1]);
+    std::vector<std::vector<std::string>> instruction_lines;
+    instruction_lines = parse_instruction(argv[1]);
 
     Memory memory;
 
-    std::map<std::string, int> symbol_map = create_symbol_table(instruction_set);
+    std::map<std::string, std::size_t> symbol_map = create_symbol_table(instruction_lines);
 
     // for (const auto& [key, value] : symbol_map) {
     //     std::cout << key << value << '\n';
     // }
 
+    std::vector<Instruction> instructions = instuction_lines_to_instructions(instruction_lines, symbol_map);
+
     //executes each instruction line
-    execute_instructions(registers, instruction_set, memory, symbol_map);
+    execute_instructions(registers, instructions, memory);
 
     return 0;
 }
