@@ -22,9 +22,9 @@ class Pipeline {
 
         Pipeline();
         static void pipeline_execution(Pipeline& pipeline, const std::vector<Instruction>& instructions, std::vector<Register>& registers, Memory& memory);
-        void ex_stage(std::vector<Register>& registers, Memory& memory);
+        void ex_stage(std::vector<Register>& registers);
         void mem_stage(std::vector<Register>& registers, Memory& memory);
-        void wb_stage(std::vector<Register>& registers, Memory& memory);
+        void wb_stage(std::vector<Register>& registers);
 
     private:
 };

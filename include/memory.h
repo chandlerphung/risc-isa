@@ -10,10 +10,10 @@ class Memory {
         inline static std::vector<uint8_t> memory_vector = std::vector<uint8_t>(1024, 0);
 
     public:
-        void store_word(int src_reg_value, int imm_value, int base_register_value);
-        int load_word(int imm_value, int base_register_value);
-        void store_byte(int src_reg_value, int imm_value, int base_register_value);
-        int load_byte(int imm_value, int base_register_value);
+        void store_word(int src_reg_value, int mem_offset);
+        int load_word(int mem_offset);
+        void store_byte(int src_reg_value, int mem_offset);
+        int load_byte(int mem_offset);
 };
 
 #endif

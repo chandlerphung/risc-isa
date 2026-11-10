@@ -31,6 +31,7 @@ struct Instruction {
     std::size_t pc = -1;
     std::size_t target = -1;
     bool is_valid = false;
+    bool branch_taken = false;
 };
 
 OpCode string_to_opcode(const std::string& str);

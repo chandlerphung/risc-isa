@@ -85,7 +85,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<Instruct
             int rs1_value = registers[rs1].get_register_value();
             int rs2_value = registers[rs2].get_register_value();
 
-            memory.store_word(rs1_value, imm, rs2_value);
+            // memory.store_word(rs1_value, imm, rs2_value);
             break;
         }
 
@@ -96,8 +96,8 @@ void execute_instructions(std::vector<Register> &registers, std::vector<Instruct
             int rs1 = instruction.rs1;
 
             int rs1_value = registers[rs1].get_register_value();
-            int loaded_value = memory.load_word(imm, rs1_value);
-            registers[rd].set_register_value(loaded_value);
+            // int loaded_value = memory.load_word(imm, rs1_value);
+            // registers[rd].set_register_value(loaded_value);
             break;
         }
 
@@ -110,7 +110,7 @@ void execute_instructions(std::vector<Register> &registers, std::vector<Instruct
             int rs1_value = registers[rs1].get_register_value();
             int rs2_value = registers[rs2].get_register_value();
 
-            memory.store_byte(rs1_value, imm, rs2_value);
+            // memory.store_byte(rs1_value, imm, rs2_value);
             break;
         }
 
@@ -121,8 +121,8 @@ void execute_instructions(std::vector<Register> &registers, std::vector<Instruct
             int rs1 = instruction.rs1;
 
             int rs1_value = registers[rs1].get_register_value();
-            int loaded_value = memory.load_byte(imm, rs1_value);
-            registers[rd].set_register_value(loaded_value);
+            // int loaded_value = memory.load_byte(imm, rs1_value);
+            // registers[rd].set_register_value(loaded_value);
             break;
         }
 
