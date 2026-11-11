@@ -7,12 +7,14 @@
 std::map<std::string, std::size_t> create_symbol_table(std::vector<std::vector<std::string>>& instruction_set) {
 
     std::map<std::string, std::size_t> symbol_table;
+    std::size_t index = 0;
 
-    for (std::size_t i = 0; i < instruction_set.size(); i++) {
-        if (instruction_set[i][0].find(':') != instruction_set[i][0].npos) {
-
-            std::string label = instruction_set[i][0].substr(0, instruction_set[i][0].find(':'));
-            symbol_table.insert_or_assign(label, i);
+    for (const auto& line : instruction_set) {
+        std::size_t colon = line[0].find(':');
+        if (colon != std::string::npos) {
+            symbol_table.insert_or_assign(line[0].substr(0, colon), index);
+        } else {
+            index++;
         }
     }
     return symbol_table;

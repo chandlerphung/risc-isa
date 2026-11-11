@@ -25,6 +25,10 @@ int main(int argc, char* argv[]) {
 
     std::map<std::string, std::size_t> symbol_map = create_symbol_table(instruction_lines);
 
+    std::erase_if(instruction_lines, [](const std::vector<std::string>& line) {
+        return line[0].find(':') != std::string::npos;
+    });
+
     // for (const auto& [key, value] : symbol_map) {
     //     std::cout << key << value << '\n';
     // }
