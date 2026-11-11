@@ -306,10 +306,12 @@ void Pipeline::wb_stage(std::vector<Register>& registers) {
 void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruction>& instructions, std::vector<Register>& registers, Memory& memory) {
 
     std::size_t pc = 0;
-    int cycle = 0, instr_count = 0, ctrl_stalls = 0;
+    int cycle_count = 0;
+    int instr_count = 0;
+    int data_stall_count = 0;
+    int ctrl_stall_count = 0;
 
     while (true) {
-        cycle++;
 
         pipeline.WB = pipeline.MEM;
         pipeline.MEM = pipeline.EX;
@@ -327,19 +329,20 @@ void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruct
         pipeline.wb_stage(registers);
 
         if (pipeline.EX.instruction.branch_taken) {
-            pipeline.ID = Cycle{};
-            pipeline.IF = Cycle{};
             pc = pipeline.EX.instruction.target;
-            ctrl_stalls += 2;
         }
 
-        if (pipeline.WB.instruction.is_valid) {
-            instr_count++;
-            if (pipeline.WB.instruction.op_code == OpCode::HALT) break;
+        if ((pipeline.WB.instruction.op_code == OpCode::HALT) && pipeline.WB.instruction.is_valid) {
+            break;
         }
     }
 
     for (Register reg : registers) {
         std::cout << reg << '\n';
     }
+
+    std::cout << "CYCLES=" << cycle_count << '\n';
+    std::cout << "INSTRS=" << instr_count << '\n';
+    std::cout << "DATA_STALLS=" << data_stall_count << '\n';
+    std::cout << "CTRL_STALLS=" << ctrl_stall_count << '\n';
 }
