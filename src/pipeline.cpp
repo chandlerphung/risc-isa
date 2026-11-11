@@ -43,9 +43,12 @@ void Pipeline::ex_stage(std::vector<Register>& registers) {
 
         // store rs1, imm(rb)
         case OpCode::STORE: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int imm = EX.instruction.imm;
-            EX.result = rs1_value + imm;
+            // int rs1_value = registers[EX.instruction.rs1].get_register_value();
+            // int imm = EX.instruction.imm;
+            // EX.result = rs1_value + imm;
+
+            int base_value = registers[EX.instruction.rs2].get_register_value();
+            EX.result = base_value + EX.instruction.imm;
             break;
         }
 
@@ -59,9 +62,12 @@ void Pipeline::ex_stage(std::vector<Register>& registers) {
 
         // store_b rs, imm(rb)
         case OpCode::STORE_B: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int imm = EX.instruction.imm;
-            EX.result = rs1_value + imm;
+            // int rs1_value = registers[EX.instruction.rs1].get_register_value();
+            // int imm = EX.instruction.imm;
+            // EX.result = rs1_value + imm;
+
+            int base_value = registers[EX.instruction.rs2].get_register_value();
+            EX.result = base_value + EX.instruction.imm;
             break;
         }
 
@@ -85,6 +91,7 @@ void Pipeline::ex_stage(std::vector<Register>& registers) {
             int rs1_value = registers[EX.instruction.rs1].get_register_value();
             int rs2_value = registers[EX.instruction.rs2].get_register_value();
             EX.instruction.branch_taken = (rs1_value == rs2_value);
+            update_branch_stats(EX.instruction, EX.instruction.branch_taken);
             break;
         }
 
@@ -93,6 +100,7 @@ void Pipeline::ex_stage(std::vector<Register>& registers) {
             int rs1_value = registers[EX.instruction.rs1].get_register_value();
             int rs2_value = registers[EX.instruction.rs2].get_register_value();
             EX.instruction.branch_taken = (rs1_value < rs2_value);
+            update_branch_stats(EX.instruction, EX.instruction.branch_taken);
             break;
         }
 
@@ -101,6 +109,7 @@ void Pipeline::ex_stage(std::vector<Register>& registers) {
             int rs1_value = registers[EX.instruction.rs1].get_register_value();
             int rs2_value = registers[EX.instruction.rs2].get_register_value();
             EX.instruction.branch_taken = (rs1_value != rs2_value);
+            update_branch_stats(EX.instruction, EX.instruction.branch_taken);
             break;
         }
 
@@ -109,6 +118,7 @@ void Pipeline::ex_stage(std::vector<Register>& registers) {
             int rs1_value = registers[EX.instruction.rs1].get_register_value();
             int rs2_value = registers[EX.instruction.rs2].get_register_value();
             EX.instruction.branch_taken = (rs1_value >= rs2_value);
+            update_branch_stats(EX.instruction, EX.instruction.branch_taken);
             break;
         }
 
@@ -303,6 +313,27 @@ void Pipeline::wb_stage(std::vector<Register>& registers) {
     }
 }
 
+void Pipeline::update_branch_stats(const Instruction& in, bool taken) {
+    branch_count++;
+    std::size_t idx = in.pc % 16;
+    bool backward = in.pc >= in.target;
+
+    if (taken) { taken_count++; miss_nt++; }
+    if (backward != taken) miss_btfn++;
+    if (bht_1_bit[idx] != taken) miss_1_bit++;
+    bht_1_bit[idx] = taken;
+    if ((bht_2_bit[idx] >= 2) != taken) miss_2_bit++;
+    if (taken && bht_2_bit[idx] < 3) bht_2_bit[idx]++;
+    if (!taken && bht_2_bit[idx] > 0) bht_2_bit[idx]--;
+}
+
+bool Pipeline::hazard_check(const Cycle& consumer, const Cycle& producer) {
+    if (!consumer.instruction.is_valid || !producer.instruction.is_valid) return false;
+    if (producer.instruction.rd == -1) return false;
+    return consumer.instruction.rs1 == producer.instruction.rd ||
+           consumer.instruction.rs2 == producer.instruction.rd;
+}
+
 void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruction>& instructions, std::vector<Register>& registers, Memory& memory) {
 
     std::size_t pc = 0;
@@ -312,35 +343,60 @@ void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruct
     int ctrl_stall_count = 0;
 
     while (true) {
+        cycle_count++;
+        bool hazard = (pipeline.hazard_check(pipeline.ID, pipeline.EX)) || (pipeline.hazard_check(pipeline.ID, pipeline.MEM));
 
+        // WB and MEM should continue with pipeline no matter what
         pipeline.WB = pipeline.MEM;
         pipeline.MEM = pipeline.EX;
-        pipeline.EX = pipeline.ID;
-        pipeline.ID = pipeline.IF;
 
-        pipeline.IF = Cycle{};
-        if (pc < instructions.size()) {
-            pipeline.IF.instruction = instructions[pc];
-            pc++;
+        // if there is a hazard with ID -> EX or ID -> MEM then place stall in EX 
+        if (hazard) {
+            pipeline.EX = Cycle{};
+            data_stall_count++;
+        } else { // if no hazard continue ahead with pipeline
+            pipeline.EX = pipeline.ID;
+            pipeline.ID = pipeline.IF;
+            pipeline.IF = Cycle{};
+            if (pc < instructions.size()) {
+                pipeline.IF.instruction = instructions[pc];
+                pc++;
+            }
         }
 
-        pipeline.ex_stage(registers);
-        pipeline.mem_stage(registers, memory);
         pipeline.wb_stage(registers);
+        pipeline.mem_stage(registers, memory);
+        pipeline.ex_stage(registers);
 
-        if (pipeline.EX.instruction.branch_taken) {
+        if (pipeline.WB.instruction.is_valid) {
+            instr_count++;                    // count before breaking: HALT counts
+            if (pipeline.WB.instruction.op_code == OpCode::HALT) {
+                break;
+            }
+        }
+        
+        if ((pipeline.EX.instruction.branch_taken) && (pipeline.EX.instruction.is_valid)) {
+            pipeline.ID = Cycle{};
+            pipeline.IF = Cycle{};
             pc = pipeline.EX.instruction.target;
-        }
-
-        if ((pipeline.WB.instruction.op_code == OpCode::HALT) && pipeline.WB.instruction.is_valid) {
-            break;
-        }
+            ctrl_stall_count += 2;
+        }   else if (pipeline.ID.instruction.is_valid && pipeline.ID.instruction.op_code == OpCode::JUMP) {
+                pipeline.IF = Cycle{};
+                pc = pipeline.ID.instruction.target;
+                ctrl_stall_count += 1;
+            }
     }
 
     for (Register reg : registers) {
         std::cout << reg << '\n';
     }
 
+    std::cout << "BRANCHES=" << pipeline.branch_count << '\n';
+    std::cout << "TAKEN=" << pipeline.taken_count << '\n';
+    std::cout << "MISS_NT=" << pipeline.miss_nt << '\n';
+    std::cout << "MISS_BTFN=" << pipeline.miss_btfn << '\n';
+    std::cout << "MISS_1BIT=" << pipeline.miss_1_bit << '\n';
+    std::cout << "MISS_2BIT=" << pipeline.miss_2_bit << '\n';
     std::cout << "CYCLES=" << cycle_count << '\n';
     std::cout << "INSTRS=" << instr_count << '\n';
     std::cout << "DATA_STALLS=" << data_stall_count << '\n';
