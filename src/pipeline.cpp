@@ -6,8 +6,95 @@
 
 Pipeline::Pipeline() {}
 
+// helper functions
+
+// these finish in EX so we can forward them
+bool is_alu(OpCode op) {
+    return op == OpCode::LOAD_I || op == OpCode::ADD || op == OpCode::SUB || op == OpCode::MOVE;
+}
+
+// loads only have their value after MEM
+bool is_load(OpCode op) {
+    return op == OpCode::LOAD || op == OpCode::LOAD_B;
+}
+
+// BEQ BNE BLT BGE
+bool is_cond_branch(OpCode op) {
+    return op == OpCode::BEQ || op == OpCode::BNE || op == OpCode::BLT || op == OpCode::BGE;
+}
+
+// real instruction that writes to reg
+bool writes_reg(const Instruction& in, int reg) {
+    if (!in.is_valid) return false;
+    if (in.rd == -1) return false;
+    return in.rd == reg;
+}
+
+// does producer write one of the registers consumer reads
+bool hits_source(const Instruction& producer, const Instruction& consumer) {
+    if (consumer.rs1 != -1 && writes_reg(producer, consumer.rs1)) return true;
+    if (consumer.rs2 != -1 && writes_reg(producer, consumer.rs2)) return true;
+    return false;
+}
+
+// forwarding
+
+// if MEM has an alu instr writing this reg grab its result from there
+// if not just read the register file since WB already wrote this cycle
+int Pipeline::read_operand(int reg, std::vector<Register>& registers) {
+    if (MEM.instruction.is_valid && is_alu(MEM.instruction.op_code) && MEM.instruction.rd == reg) {
+        return MEM.result;
+    }
+    return registers[reg].get_register_value();
+}
+
+// stall check in ID
+
+bool Pipeline::id_must_stall(const Cycle& d) const {
+    if (!d.instruction.is_valid) return false;
+
+    if (is_cond_branch(d.instruction.op_code)) {
+        // branch reads in ID so if EX writes its reg its too late
+        if (hits_source(EX.instruction, d.instruction)) return true;
+        // load in MEM has no value yet either
+        if (is_load(MEM.instruction.op_code) && hits_source(MEM.instruction, d.instruction)) return true;
+        return false;
+    }
+
+    // everything else only stalls on a load in EX (load use)
+    if (is_load(EX.instruction.op_code) && hits_source(EX.instruction, d.instruction)) return true;
+    return false;
+}
+
+// fetch
+
+// grab instr at pc then move pc
+// for branches check the 2 bit counter and if its 2 or 3 go to target
+Pipeline::Cycle Pipeline::fetch(const std::vector<Instruction>& instructions, std::size_t& pc) {
+    Cycle c;
+
+    // past the end means nothing to fetch
+    if (pc >= instructions.size()) {
+        return c;
+    }
+
+    c.instruction = instructions[pc];
+
+    if (is_cond_branch(c.instruction.op_code) && bht_2_bit[pc % 16] >= 2) {
+        c.predicted_taken = true;
+        pc = c.instruction.target;
+    } else {
+        pc = pc + 1;
+    }
+    return c;
+}
+
+// stages
+
 void Pipeline::ex_stage(std::vector<Register>& registers) {
-    
+
+    if (!EX.instruction.is_valid) return;
+
     OpCode opcode = EX.instruction.op_code;
 
     switch (opcode) {
@@ -20,113 +107,58 @@ void Pipeline::ex_stage(std::vector<Register>& registers) {
 
         // add rd, rs1, rs2
         case OpCode::ADD: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int rs2_value = registers[EX.instruction.rs2].get_register_value();
+            int rs1_value = read_operand(EX.instruction.rs1, registers);
+            int rs2_value = read_operand(EX.instruction.rs2, registers);
             EX.result = rs1_value + rs2_value;
             break;
         }
 
         // sub rd, rs1, rs2
         case OpCode::SUB: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int rs2_value = registers[EX.instruction.rs2].get_register_value();
+            int rs1_value = read_operand(EX.instruction.rs1, registers);
+            int rs2_value = read_operand(EX.instruction.rs2, registers);
             EX.result = rs1_value - rs2_value;
             break;
         }
 
         // move rd, rs1
         case OpCode::MOVE: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            EX.result = rs1_value;
+            EX.result = read_operand(EX.instruction.rs1, registers);
             break;
         }
 
-        // store rs1, imm(rb)
+        // store rs, imm(rb)
+        // rs1 is the data and rs2 is the base
         case OpCode::STORE: {
-            // int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            // int imm = EX.instruction.imm;
-            // EX.result = rs1_value + imm;
-
-            int base_value = registers[EX.instruction.rs2].get_register_value();
+            EX.store_val = read_operand(EX.instruction.rs1, registers);
+            int base_value = read_operand(EX.instruction.rs2, registers);
             EX.result = base_value + EX.instruction.imm;
             break;
         }
 
-        // load rd imm(rb)
+        // load rd, imm(rb)
         case OpCode::LOAD: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int imm = EX.instruction.imm;
-            EX.result = rs1_value + imm;
+            int base_value = read_operand(EX.instruction.rs1, registers);
+            EX.result = base_value + EX.instruction.imm;
             break;
         }
 
         // store_b rs, imm(rb)
         case OpCode::STORE_B: {
-            // int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            // int imm = EX.instruction.imm;
-            // EX.result = rs1_value + imm;
-
-            int base_value = registers[EX.instruction.rs2].get_register_value();
+            EX.store_val = read_operand(EX.instruction.rs1, registers);
+            int base_value = read_operand(EX.instruction.rs2, registers);
             EX.result = base_value + EX.instruction.imm;
             break;
         }
 
         // load_b rd, imm(rb)
         case OpCode::LOAD_B: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int imm = EX.instruction.imm;
-            EX.result = rs1_value + imm;
+            int base_value = read_operand(EX.instruction.rs1, registers);
+            EX.result = base_value + EX.instruction.imm;
             break;
         }
 
-        // jump L
-        case OpCode::JUMP: {
-            int target = EX.instruction.target;
-            EX.result = target;
-            break;
-        }
-
-        // beq rs1, rs2
-        case OpCode::BEQ: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int rs2_value = registers[EX.instruction.rs2].get_register_value();
-            EX.instruction.branch_taken = (rs1_value == rs2_value);
-            update_branch_stats(EX.instruction, EX.instruction.branch_taken);
-            break;
-        }
-
-        // blt rs1, rs2
-        case OpCode::BLT: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int rs2_value = registers[EX.instruction.rs2].get_register_value();
-            EX.instruction.branch_taken = (rs1_value < rs2_value);
-            update_branch_stats(EX.instruction, EX.instruction.branch_taken);
-            break;
-        }
-
-        // bne rs1, rs2
-        case OpCode::BNE: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int rs2_value = registers[EX.instruction.rs2].get_register_value();
-            EX.instruction.branch_taken = (rs1_value != rs2_value);
-            update_branch_stats(EX.instruction, EX.instruction.branch_taken);
-            break;
-        }
-
-        // bge rs1, rs2
-        case OpCode::BGE: {
-            int rs1_value = registers[EX.instruction.rs1].get_register_value();
-            int rs2_value = registers[EX.instruction.rs2].get_register_value();
-            EX.instruction.branch_taken = (rs1_value >= rs2_value);
-            update_branch_stats(EX.instruction, EX.instruction.branch_taken);
-            break;
-        }
-
-        // halt
-        case OpCode::HALT: {
-            break;
-        }
-        
+        // jump branches and halt do nothing here since branches resolve in ID now
         default: {
             break;
         }
@@ -134,86 +166,33 @@ void Pipeline::ex_stage(std::vector<Register>& registers) {
 }
 
 void Pipeline::mem_stage(std::vector<Register>& registers, Memory& memory) {
+
+    if (!MEM.instruction.is_valid) return;
+
     OpCode opcode = MEM.instruction.op_code;
 
     switch (opcode) {
 
-        // load_i rd, imm
-        case OpCode::LOAD_I: {
-            break;
-        }
-
-        // add rd, rs1, rs2
-        case OpCode::ADD: {
-            break;
-        }
-
-        // sub rd, rs1, rs2
-        case OpCode::SUB: {
-            break;
-        }
-
-        // move rd, rs1
-        case OpCode::MOVE: {
-            break;
-        }
-
-        // store rs1, imm(rb)
         case OpCode::STORE: {
-            int rs1_value = registers[MEM.instruction.rs1].get_register_value();
-            memory.store_word(rs1_value, MEM.result);
+            memory.store_word(MEM.store_val, MEM.result);
             break;
         }
 
-        // load rd imm(rb)
         case OpCode::LOAD: {
             MEM.result = memory.load_word(MEM.result);
             break;
         }
 
-        // store_b rs, imm(rb)
         case OpCode::STORE_B: {
-            int rs1_value = registers[MEM.instruction.rs1].get_register_value();
-            memory.store_byte(rs1_value, MEM.result);
+            memory.store_byte(MEM.store_val, MEM.result);
             break;
         }
 
-        // load_b rd, imm(rb)
         case OpCode::LOAD_B: {
             MEM.result = memory.load_byte(MEM.result);
             break;
         }
 
-        // jump L
-        case OpCode::JUMP: {
-            break;
-        }
-
-        // beq rs1, rs2
-        case OpCode::BEQ: {
-            break;
-        }
-
-        // blt rs1, rs2
-        case OpCode::BLT: {
-            break;
-        }
-
-        // bne rs1, rs2
-        case OpCode::BNE: {
-            break;
-        }
-
-        // bge rs1, rs2
-        case OpCode::BGE: {
-            break;
-        }
-
-        // halt
-        case OpCode::HALT: {
-            break;
-        }
-        
         default: {
             break;
         }
@@ -221,95 +200,13 @@ void Pipeline::mem_stage(std::vector<Register>& registers, Memory& memory) {
 }
 
 void Pipeline::wb_stage(std::vector<Register>& registers) {
-    OpCode opcode = WB.instruction.op_code;
 
-    switch (opcode) {
+    if (!WB.instruction.is_valid) return;
 
-        // load_i rd, imm
-        case OpCode::LOAD_I: {
-            int rd_index = WB.instruction.rd;
-            registers[rd_index].set_register_value(WB.result);
-            break;
-        }
-
-        // add rd, rs1, rs2
-        case OpCode::ADD: {
-            int rd_index = WB.instruction.rd;
-            registers[rd_index].set_register_value(WB.result);
-            break;
-        }
-
-        // sub rd, rs1, rs2
-        case OpCode::SUB: {
-            int rd_index = WB.instruction.rd;
-            registers[rd_index].set_register_value(WB.result);
-            break;
-        }
-
-        // move rd, rs1
-        case OpCode::MOVE: {
-            int rd_index = WB.instruction.rd;
-            registers[rd_index].set_register_value(WB.result);
-            break;
-        }
-
-        // store rs1, imm(rb)
-        case OpCode::STORE: {
-            break;
-        }
-
-        // load rd imm(rb)
-        case OpCode::LOAD: {
-            int rd_index = WB.instruction.rd;
-            registers[rd_index].set_register_value(WB.result);
-            break;
-        }
-
-        // store_b rs, imm(rb)
-        case OpCode::STORE_B: {
-            break;
-        }
-
-        // load_b rd, imm(rb)
-        case OpCode::LOAD_B: {
-            int rd_index = WB.instruction.rd;
-            registers[rd_index].set_register_value(WB.result);
-            break;
-        }
-
-        // jump L
-        case OpCode::JUMP: {
-            break;
-        }
-
-        // beq rs1, rs2
-        case OpCode::BEQ: {
-            break;
-        }
-
-        // blt rs1, rs2
-        case OpCode::BLT: {
-            break;
-        }
-
-        // bne rs1, rs2
-        case OpCode::BNE: {
-            break;
-        }
-
-        // bge rs1, rs2
-        case OpCode::BGE: {
-            break;
-        }
-
-        // halt
-        case OpCode::HALT: {
-            break;
-        }
-        
-        default: {
-            break;
-        }
+    // only instrs with an rd write back (stores branches jump halt have -1)
+    if (WB.instruction.rd != -1) {
+        int rd_index = WB.instruction.rd;
+        registers[rd_index].set_register_value(WB.result);
     }
 }
 
@@ -327,64 +224,99 @@ void Pipeline::update_branch_stats(const Instruction& in, bool taken) {
     if (!taken && bht_2_bit[idx] > 0) bht_2_bit[idx]--;
 }
 
-bool Pipeline::hazard_check(const Cycle& consumer, const Cycle& producer) {
-    if (!consumer.instruction.is_valid || !producer.instruction.is_valid) return false;
-    if (producer.instruction.rd == -1) return false;
-    return consumer.instruction.rs1 == producer.instruction.rd ||
-           consumer.instruction.rs2 == producer.instruction.rd;
-}
+// main loop
 
 void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruction>& instructions, std::vector<Register>& registers, Memory& memory) {
 
-    std::size_t pc = 0;
+    std::size_t pc = 0;   // next pc to fetch
     int cycle_count = 0;
     int instr_count = 0;
     int data_stall_count = 0;
     int ctrl_stall_count = 0;
+    int jump_count = 0;
+
+    // first instr is already in IF on cycle 1
+    pipeline.IF = pipeline.fetch(instructions, pc);
 
     while (true) {
         cycle_count++;
-        bool hazard = (pipeline.hazard_check(pipeline.ID, pipeline.EX)) || (pipeline.hazard_check(pipeline.ID, pipeline.MEM));
 
-        // WB and MEM should continue with pipeline no matter what
-        pipeline.WB = pipeline.MEM;
-        pipeline.MEM = pipeline.EX;
-
-        // if there is a hazard with ID -> EX or ID -> MEM then place stall in EX 
-        if (hazard) {
-            pipeline.EX = Cycle{};
-            data_stall_count++;
-        } else { // if no hazard continue ahead with pipeline
-            pipeline.EX = pipeline.ID;
-            pipeline.ID = pipeline.IF;
-            pipeline.IF = Cycle{};
-            if (pc < instructions.size()) {
-                pipeline.IF.instruction = instructions[pc];
-                pc++;
-            }
-        }
-
+        // WB goes first so the reg file is written before anything reads
         pipeline.wb_stage(registers);
-        pipeline.mem_stage(registers, memory);
-        pipeline.ex_stage(registers);
-
         if (pipeline.WB.instruction.is_valid) {
-            instr_count++;                    // count before breaking: HALT counts
+            instr_count++;
+            // done when HALT is in WB
             if (pipeline.WB.instruction.op_code == OpCode::HALT) {
                 break;
             }
         }
-        
-        if ((pipeline.EX.instruction.branch_taken) && (pipeline.EX.instruction.is_valid)) {
-            pipeline.ID = Cycle{};
-            pipeline.IF = Cycle{};
-            pc = pipeline.EX.instruction.target;
-            ctrl_stall_count += 2;
-        }   else if (pipeline.ID.instruction.is_valid && pipeline.ID.instruction.op_code == OpCode::JUMP) {
-                pipeline.IF = Cycle{};
-                pc = pipeline.ID.instruction.target;
-                ctrl_stall_count += 1;
+
+        // MEM and EX
+        pipeline.mem_stage(registers, memory);
+        pipeline.ex_stage(registers);
+
+        // ID checks for a stall and if not it resolves branches and jumps
+        bool stall = pipeline.id_must_stall(pipeline.ID);
+        bool redirect = false;       // squash IF and fetch somewhere else
+        std::size_t new_pc = 0;
+
+        if (!stall && pipeline.ID.instruction.is_valid) {
+
+            Instruction in = pipeline.ID.instruction;
+
+            if (is_cond_branch(in.op_code)) {
+
+                int a = pipeline.read_operand(in.rs1, registers);
+                int b = pipeline.read_operand(in.rs2, registers);
+                bool taken = false;
+
+                if (in.op_code == OpCode::BEQ) taken = (a == b);
+                if (in.op_code == OpCode::BNE) taken = (a != b);
+                if (in.op_code == OpCode::BLT) taken = (a < b);
+                if (in.op_code == OpCode::BGE) taken = (a >= b);
+
+                // counters get updated here in the last cycle of ID
+                pipeline.update_branch_stats(in, taken);
+
+                // guessed wrong so squash IF and go to the right spot
+                if (taken != pipeline.ID.predicted_taken) {
+                    redirect = true;
+                    if (taken) {
+                        new_pc = in.target;
+                    } else {
+                        new_pc = in.pc + 1;
+                    }
+                    ctrl_stall_count++;
+                }
             }
+            else if (in.op_code == OpCode::JUMP) {
+                // jump is never predicted so it always squashes IF
+                redirect = true;
+                new_pc = in.target;
+                ctrl_stall_count++;
+                jump_count++;
+            }
+        }
+
+        // move everything forward
+        pipeline.WB = pipeline.MEM;
+        pipeline.MEM = pipeline.EX;
+
+        if (stall) {
+            // ID and IF stay and EX gets a bubble
+            pipeline.EX = Cycle{};
+            data_stall_count++;
+        } else {
+            pipeline.EX = pipeline.ID;
+
+            if (redirect) {
+                pipeline.ID = Cycle{};   // whatever was in IF gets squashed
+                pc = new_pc;
+            } else {
+                pipeline.ID = pipeline.IF;
+            }
+            pipeline.IF = pipeline.fetch(instructions, pc);
+        }
     }
 
     for (Register reg : registers) {
@@ -401,4 +333,5 @@ void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruct
     std::cout << "INSTRS=" << instr_count << '\n';
     std::cout << "DATA_STALLS=" << data_stall_count << '\n';
     std::cout << "CTRL_STALLS=" << ctrl_stall_count << '\n';
+    std::cout << "JUMPS=" << jump_count << '\n';
 }
