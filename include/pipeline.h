@@ -4,6 +4,7 @@
 #include "./instruction.h"
 #include "./register.h"
 #include "./memory.h"
+#include "./cache.h"
 #include <vector>
 
 class Pipeline {
@@ -37,7 +38,7 @@ class Pipeline {
         std::vector<bool> bht_1_bit = std::vector<bool>(16, false);
         std::vector<int>  bht_2_bit = std::vector<int>(16, 1);
         void update_branch_stats(const Instruction& in, bool taken);
-
+        Cache cache;
     private:
 };
 

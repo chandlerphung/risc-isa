@@ -2,6 +2,7 @@
 #include "../include/instruction.h"
 #include <vector>
 #include <iostream>
+#include "../include/cache.h"
 #include "../include/memory.h"
 
 Pipeline::Pipeline() {}
@@ -16,6 +17,11 @@ bool is_alu(OpCode op) {
 // loads only have their value after MEM
 bool is_load(OpCode op) {
     return op == OpCode::LOAD || op == OpCode::LOAD_B;
+}
+
+// anything that goes through the data cache
+bool is_mem_op(OpCode op) {
+    return op == OpCode::LOAD || op == OpCode::STORE || op == OpCode::LOAD_B || op == OpCode::STORE_B;
 }
 
 // BEQ BNE BLT BGE
@@ -234,6 +240,7 @@ void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruct
     int data_stall_count = 0;
     int ctrl_stall_count = 0;
     int jump_count = 0;
+    int mem_stall_count = 0;
 
     // first instr is already in IF on cycle 1
     pipeline.IF = pipeline.fetch(instructions, pc);
@@ -249,6 +256,19 @@ void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruct
             if (pipeline.WB.instruction.op_code == OpCode::HALT) {
                 break;
             }
+        }
+
+        // cache lookup for whatever is in MEM this cycle
+        // MEM.result is still the address here (mem_stage overwrites it for loads)
+        // WB already ran above so that is the "WB finishes in the first frozen cycle" part
+        // the frozen cycles are just extra cycles added before this normal cycle
+        // nothing else in the loop runs for them so nothing else changes
+        if (pipeline.MEM.instruction.is_valid && is_mem_op(pipeline.MEM.instruction.op_code)) {
+            bool is_store = (pipeline.MEM.instruction.op_code == OpCode::STORE ||
+                             pipeline.MEM.instruction.op_code == OpCode::STORE_B);
+            int extra = pipeline.cache.access(pipeline.MEM.result, is_store);
+            cycle_count += extra;
+            mem_stall_count += extra;
         }
 
         // MEM and EX
@@ -334,4 +354,12 @@ void Pipeline::pipeline_execution(Pipeline& pipeline, const std::vector<Instruct
     std::cout << "DATA_STALLS=" << data_stall_count << '\n';
     std::cout << "CTRL_STALLS=" << ctrl_stall_count << '\n';
     std::cout << "JUMPS=" << jump_count << '\n';
+    std::cout << "MEM_STALLS=" << mem_stall_count << '\n';
+    std::cout << "ACCESSES=" << pipeline.cache.accesses << '\n';
+    std::cout << "MISSES=" << pipeline.cache.misses << '\n';
+    std::cout << "COMPULSORY=" << pipeline.cache.compulsory << '\n';
+    std::cout << "CAPACITY=" << pipeline.cache.capacity << '\n';
+    std::cout << "CONFLICT=" << pipeline.cache.conflict << '\n';
+    std::cout << "WRITEBACKS=" << pipeline.cache.writebacks << '\n';
+
 }
