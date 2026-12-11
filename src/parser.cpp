@@ -20,8 +20,9 @@ std::vector<std::vector<std::string>> parse_instruction(char* input_file) {
 
     while (std::getline(file, line)) {
         
-        // skips any empty lines, comment lines, and windows invisible characters
-        if (line.empty() || line[0] == '#' || line.find_first_not_of(" \t\r\n") == std::string::npos) {
+        // skips any empty lines, comment lines (even indented ones), and windows invisible characters
+        std::size_t first = line.find_first_not_of(" \t\r\n");
+        if (first == std::string::npos || line[first] == '#') {
             continue;
         }
 
